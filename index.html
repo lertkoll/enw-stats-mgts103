@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENW Monthly Stats Analysis | MGTS103 Group Project</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --accent: #0284c7;
+      --green: #15803d;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #ffffff;
+      padding: 2.5rem 1.5rem;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+    header h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.9rem;
+    }
+    header p {
+      margin: 0.25rem 0;
+      color: #cbd5e1;
+      font-size: 0.98rem;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      margin-bottom: 0.75rem;
+    }
+    main {
+      padding: 2rem 0 3.5rem 0;
+    }
+    section {
+      margin-bottom: 2rem;
+    }
+    h2 {
+      font-size: 1.35rem;
+      color: var(--primary);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    h3 {
+      font-size: 1.05rem;
+      margin-top: 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0.25rem 0;
+    }
+    .kpi-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .chart-box {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: var(--card);
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.65rem;
+      text-align: right;
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+    th {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    button.filter-btn {
+      background: #e2e8f0;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    button.filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: #f0f9ff;
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.93rem;
+    }
+    .audit-fix {
+      border-left: 4px solid var(--green);
+      background: #f0fdf4;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+    }
+    .limit-box {
+      border-left: 4px solid var(--amber);
+      background: #fffbeb;
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+    }
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <span class="badge">MGTS103 Group Project &bull; AI-Assisted Data Visualization &amp; Analysis</span>
+      <h1>Edmonton Neighbourhood Watch (ENW) Monthly Stats Analysis</h1>
+      <p><strong>Management Question:</strong> How do ENW monthly social engagement and Watch Your Back (WYB) activity trends (Jan–Aug MTD 2026 vs. 2025) inform Q4 outreach and volunteer capacity planning?</p>
+      <p><strong>Group Members:</strong> Leart, Albos, and Nathan &bull; <strong>Source File:</strong> <code>ENW Monthly STATS_Updated August 2026_ Rev 2.xlsx</code></p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPIs -->
+    <section>
+      <h2>1. Executive Summary &amp; Headline Indicators (Jan–Aug MTD 2026)</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="kpi-sub">Combined Social Views (FB + IG)</div>
+          <div class="kpi-value">121,748</div>
+          <div class="kpi-sub">+27.4% vs. Jan–Aug 2025 (95,600) &bull; Exceeds full-year 2025 (111,988)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-sub">Peak Monthly Surge (August MTD)</div>
+          <div class="kpi-value">71,600</div>
+          <div class="kpi-sub">58.8% of 2026 YTD views (36,700 FB + 34,900 IG)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-sub">Watch Your Back (WYB) Logs</div>
+          <div class="kpi-value">154</div>
+          <div class="kpi-sub">+196.2% vs. Jan–Aug 2025 (52) &bull; Active Apr–Aug (27–38/mo)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Scope & Hygiene -->
+    <section>
+      <h2>2. Data Source, Preparation &amp; Hygiene</h2>
+      <div class="card">
+        <p><strong>Dataset &amp; Scope:</strong> Three worksheets (<code>Ade Report - 2026</code>, <code>Ade Report - 2025</code>, and <code>2025-2026</code>) covering monthly counts from January through August (MTD) 2026 (<em>n</em> = 8 months) compared against full-year 2025 (<em>n</em> = 12 months).</p>
+        <ul>
+          <li><strong>Unit Separation:</strong> Kept reach/view counts (<code>Facebook Views</code>, <code>Instagram Views</code>) strictly separate from program operations (<code>WYB Logs</code>, <code>WYB Registrations</code>) to avoid blending incompatible units.</li>
+          <li><strong>Missing &amp; Incomplete Entries:</strong> Preserved blank cells for Sept–Dec 2026 rather than imputing zeros; flagged the <code>Board</code> row (marked <code>?</code>, "Check with Ann-Marie") and zero-activity rows (<code>Web Registration</code>, <code>Email list</code>).</li>
+          <li><strong>Apples-to-Apples Window:</strong> Compared Jan–Aug MTD 2026 directly against Jan–Aug 2025 alongside full-year 2025 <code>YE Total</code> benchmarks.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Interactive Charts -->
+    <section>
+      <h2>3. Interactive Visualizations (Zero-Baseline Scales)</h2>
+      <div class="controls">
+        <button class="filter-btn active" onclick="updateSocialChart('all', this)">All Months (Jan–Aug MTD)</button>
+        <button class="filter-btn" onclick="updateSocialChart('q1', this)">Q1 Baseline (Jan–Mar)</button>
+        <button class="filter-btn" onclick="updateSocialChart('surge', this)">Spring–Summer Surge (Apr–Aug MTD)</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Monthly Social Media Views by Platform (2026)</h3>
+          <div class="chart-box">
+            <canvas id="socialChart"></canvas>
+          </div>
+          <p class="kpi-sub" style="margin-top:0.75rem;"><strong>Takeaway:</strong> Instagram Views (59,754 YTD) grew nearly 50x over Jan–Aug 2025 (1,200) to nearly match Facebook Views (61,994 YTD), driven by spikes in May (22,600 combined) and August MTD (71,600 combined).</p>
+        </div>
+        <div class="card">
+          <h3>Watch Your Back (WYB) Logs &amp; Registrations (2026)</h3>
+          <div class="chart-box">
+            <canvas id="wybChart"></canvas>
+          </div>
+          <p class="kpi-sub" style="margin-top:0.75rem;"><strong>Takeaway:</strong> WYB Logs launched in April (31), peaked in May (38), and held steady at 27–29/month through August MTD, while WYB Registrations spiked to 12 in August MTD (21 YTD vs. 8 in 2025).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verified Data Table -->
+    <section>
+      <h2>4. Verified Workbook Data &amp; Summary Statistics</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Jan</th>
+              <th>Feb</th>
+              <th>Mar</th>
+              <th>Apr</th>
+              <th>May</th>
+              <th>Jun</th>
+              <th>Jul</th>
+              <th>Aug (MTD)</th>
+              <th>2026 Total</th>
+              <th>2025 Jan–Aug</th>
+              <th>YoY % (Jan–Aug)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Facebook Views</td>
+              <td>1,300</td>
+              <td>594</td>
+              <td>2,800</td>
+              <td>1,700</td>
+              <td>11,200</td>
+              <td>2,700</td>
+              <td>5,000</td>
+              <td>36,700</td>
+              <td><strong>61,994</strong></td>
+              <td>94,400</td>
+              <td>-34.3%</td>
+            </tr>
+            <tr>
+              <td>Instagram Views</td>
+              <td>100</td>
+              <td>454</td>
+              <td>2,300</td>
+              <td>1,900</td>
+              <td>11,400</td>
+              <td>3,400</td>
+              <td>5,300</td>
+              <td>34,900</td>
+              <td><strong>59,754</strong></td>
+              <td>1,200</td>
+              <td>+4,879.5%</td>
+            </tr>
+            <tr>
+              <td>Combined Views (FB + IG)</td>
+              <td>1,400</td>
+              <td>1,048</td>
+              <td>5,100</td>
+              <td>3,600</td>
+              <td>22,600</td>
+              <td>6,100</td>
+              <td>10,300</td>
+              <td>71,600</td>
+              <td><strong>121,748</strong></td>
+              <td>95,600</td>
+              <td>+27.4%</td>
+            </tr>
+            <tr>
+              <td>WYB Logs</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>31</td>
+              <td>38</td>
+              <td>29</td>
+              <td>27</td>
+              <td>29</td>
+              <td><strong>154</strong></td>
+              <td>52</td>
+              <td>+196.2%</td>
+            </tr>
+            <tr>
+              <td>WYB Registrations</td>
+              <td>1</td>
+              <td>1</td>
+              <td>0</td>
+              <td>2</td>
+              <td>1</td>
+              <td>4</td>
+              <td>0</td>
+              <td>12</td>
+              <td><strong>21</strong></td>
+              <td>8</td>
+              <td>+162.5%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="margin-top:1rem;">
+        <strong>Forecasting &amp; Dispersion Check (MGTS103 Methods):</strong> Across Jan–Aug MTD 2026, Combined Views averaged <strong>15,218.5/month</strong> (median <strong>5,600.0</strong>, standard deviation <strong>23,814.2</strong>). Testing a 3-month moving average from April through August MTD yields a <strong>54.6% MAPE</strong> because campaign spikes in May (22,600 vs. 3,249.3 predicted) and August MTD (71,600 vs. 13,000.0 predicted) diverge sharply from quiet baseline months.
+      </div>
+    </section>
+
+    <!-- Recommendations -->
+    <section>
+      <h2>5. Evidence-Based Recommendations</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Pre-Stage Peak Campaign Capacity</h3>
+          <p>Because <strong>77.4%</strong> of 2026 combined views (94,200 of 121,748) and <strong>57.1%</strong> of WYB registrations (12 of 21) occurred in May and August MTD, schedule volunteer onboarding and community response support ahead of late-spring and late-summer campaigns.</p>
+        </div>
+        <div class="card">
+          <h3>2. Use Q1 Lulls for Content &amp; Onboarding</h3>
+          <p>During lower-volume months (Jan–Mar averaged 2,516 combined views/month and 0 WYB logs), dedicate volunteer hours to batching Instagram/Facebook content and training new registry ambassadors—a strategy that preceded April's jump to 31 WYB logs.</p>
+        </div>
+        <div class="card">
+          <h3>3. Separate Baseline vs. Campaign Tracking</h3>
+          <p>Replace unadjusted rolling averages (54.6% MAPE) with dual tracking: monitor steady operational baselines (27–38 WYB logs/month) separately from campaign-driven view spikes, and resolve missing <code>Board</code> and <code>Web/Email</code> fields before Q4 reporting.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Review & Limitations -->
+    <section>
+      <h2>6. Independent AI Review Log &amp; Analytical Limitations</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Independent AI Audit &amp; Fixes (Step 4)</h3>
+          <div class="audit-fix">
+            <strong>Fix 1 — Zero-Baseline Y-Axes:</strong> Initial draft charts auto-scaled Y-axes, exaggerating minor Q1 fluctuations. All charts now anchor at 0.
+          </div>
+          <div class="audit-fix">
+            <strong>Fix 2 — Apples-to-Apples Comparisons:</strong> Separated Jan–Aug 2026 YTD totals from full-year 2025 <code>YE Total</code> values so 8 months of 2026 are fairly compared against 8 months of 2025.
+          </div>
+          <div class="audit-fix">
+            <strong>Fix 3 — Explicit Uncertainty Reporting:</strong> Added dispersion metrics (median vs. mean) and 3-month moving average error (54.6% MAPE) rather than presenting point forecasts as guarantees.
+          </div>
+        </div>
+        <div class="card">
+          <h3>Analytical Boundaries &amp; Limitations</h3>
+          <div class="limit-box">
+            <ul>
+              <li><strong>Partial-Year &amp; MTD Cutoff:</strong> 2026 observations stop at <em>August (MTD)</em>; September–December cells are blank, so Q4 capacity recommendations rely on historical patterns rather than observed Q4 2026 data.</li>
+              <li><strong>Workbook Data Gaps:</strong> The <code>Board</code> row contains <code>?</code> entries ("Check with Ann-Marie"), and <code>Web Registration</code> / <code>Email list</code> record zeros across all months.</li>
+              <li><strong>Campaign Sensitivity:</strong> High standard deviation (23,814.2 views) indicates external campaign timing drives sharp spikes that simple time-series smoothing cannot predict alone.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    MGTS103 Group Project &bull; Prepared by Leart, Albos, and Nathan &bull; Data verified against ENW Monthly STATS (Rev 2, Aug 2026)
+  </footer>
+
+  <script>
+    const allLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug (MTD)'];
+    const fbData = [1300, 594, 2800, 1700, 11200, 2700, 5000, 36700];
+    const igData = [100, 454, 2300, 1900, 11400, 3400, 5300, 34900];
+    const wybLogs = [0, 0, 0, 31, 38, 29, 27, 29];
+    const wybRegs = [1, 1, 0, 2, 1, 4, 0, 12];
+
+    const socialCtx = document.getElementById('socialChart').getContext('2d');
+    const socialChart = new Chart(socialCtx, {
+      type: 'bar',
+      data: {
+        labels: allLabels,
+        datasets: [
+          { label: 'Facebook Views', data: fbData, backgroundColor: '#1e3a8a' },
+          { label: 'Instagram Views', data: igData, backgroundColor: '#0284c7' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Views (Count)' } }
+        }
+      }
+    });
+
+    function updateSocialChart(mode, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (mode === 'q1') {
+        socialChart.data.labels = allLabels.slice(0, 3);
+        socialChart.data.datasets[0].data = fbData.slice(0, 3);
+        socialChart.data.datasets[1].data = igData.slice(0, 3);
+      } else if (mode === 'surge') {
+        socialChart.data.labels = allLabels.slice(3);
+        socialChart.data.datasets[0].data = fbData.slice(3);
+        socialChart.data.datasets[1].data = igData.slice(3);
+      } else {
+        socialChart.data.labels = allLabels;
+        socialChart.data.datasets[0].data = fbData;
+        socialChart.data.datasets[1].data = igData;
+      }
+      socialChart.update();
+    }
+
+    const wybCtx = document.getElementById('wybChart').getContext('2d');
+    new Chart(wybCtx, {
+      type: 'bar',
+      data: {
+        labels: allLabels,
+        datasets: [
+          { label: 'WYB Logs', data: wybLogs, backgroundColor: '#15803d' },
+          { label: 'WYB Registrations', data: wybRegs, backgroundColor: '#7c3aed' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Count' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
